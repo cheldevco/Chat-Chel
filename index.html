@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>WebSocket Messenger</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      background-color: #eaeaea;
+      margin: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+
+    .chat {
+      background: #fff;
+      width: 100%;
+      max-width: 600px;
+      height: 90vh;
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      overflow: hidden;
+    }
+
+    .header {
+      background: #0088cc;
+      color: white;
+      padding: 1rem;
+      text-align: center;
+      font-weight: bold;
+    }
+
+    .messages {
+      flex: 1;
+      padding: 1rem;
+      overflow-y: auto;
+      background: #f5f5f5;
+    }
+
+    .message {
+      margin: 0.5rem 0;
+      padding: 0.5rem 1rem;
+      border-radius: 10px;
+      max-width: 70%;
+      clear: both;
+    }
+
+    .message.self {
+      background: #cce5ff;
+      margin-left: auto;
+      text-align: right;
+    }
+
+    .message.other {
+      background: #e2f7d4;
+      margin-right: auto;
+      text-align: left;
+    }
+
+    .message strong {
+      display: block;
+      color: #333;
+    }
+
+    form {
+      display: flex;
+      padding: 1rem;
+      border-top: 1px solid #ccc;
+      gap: 0.5rem;
+    }
+
+    input {
+      flex: 1;
+      padding: 0.5rem;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+    }
+
+    button {
+      background: #0088cc;
+      border: none;
+      padding: 0.5rem 1rem;
+      color: white;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #0070aa;
+    }
+  </style>
+</head>
+<body>
+  <div class="chat">
+    <div class="header">🌐 Telegram-Style Chat</div>
+    <div class="messages" id="messages"></div>
+    <form id="form">
+      <input type="text" id="name" placeholder="Ваше имя" required />
+      <input type="text" id="message" placeholder="Сообщение..." required />
+      <button type="submit">➤</button>
+    </form>
+  </div>
+
+  <script>
+    const messagesDiv = document.getElementById('messages');
+    const form = document.getElementById('form');
+    const nameInput = document.getElementById('name');
+    const messageInput = document.getElementById('message');
+
+    // ЗАМЕНИ на адрес своего WebSocket-сервера
+    const ws = new WebSocket('wss://your-websocket-server.example');
+
+    function addMessage(name, text, self = false) {
+      const div = document.createElement('div');
+      div.className = 'message ' + (self ? 'self' : 'other');
+      div.innerHTML = `<strong>${name}</strong>${text}`;
+      messagesDiv.appendChild(div);
+      messagesDiv.scrollTop = messagesDiv.scrollHeight;
+    }
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = nameInput.value.trim();
+      const text = messageInput.value.trim();
+      if (!name || !text) return;
+
+      const msg = { name, text };
+      ws.send(JSON.stringify(msg));
+      addMessage(name, text, true);
+      messageInput.value = '';
+    });
+
+    ws.onmessage = (event) => {
+      const { name, text } = JSON.parse(event.data);
+      addMessage(name, text, false);
+    };
+
+    ws.onerror = () => {
+      alert('Ошибка соединения с WebSocket-сервером');
+    };
+  </script>
+</body>
+</html>
